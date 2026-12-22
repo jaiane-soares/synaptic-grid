@@ -21,6 +21,11 @@ class SignalState(str, Enum):
     GREEN = "green"
 
 
+class SignalPhase(str, Enum):
+    NORTH_SOUTH = "north-south"
+    EAST_WEST = "east-west"
+
+
 @dataclass(frozen=True)
 class Point:
     x: float
