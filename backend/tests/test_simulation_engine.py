@@ -45,3 +45,13 @@ def test_simulation_control_endpoints() -> None:
     assert paused.json()["running"] is False
     assert sped.json()["speed"] == 2.0
     assert reset.json()["scenario"] == "light"
+
+
+def test_reset_with_heavy_scenario_creates_expected_count() -> None:
+    response = client.post(
+        "/api/simulation/reset",
+        params={"scenario": "heavy", "seed": 123},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["vehicle_count"] == 36
