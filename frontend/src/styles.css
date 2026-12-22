@@ -1,0 +1,124 @@
+:root {
+  font-family: Inter, Segoe UI, sans-serif;
+  color: #dce8ee;
+  background: #091117;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.shell {
+  min-height: 100vh;
+  padding: 28px;
+  background:
+    radial-gradient(circle at 70% 20%, rgba(39, 125, 133, 0.14), transparent 28%),
+    #091117;
+}
+
+header,
+.workspace {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.eyebrow,
+.panel-label {
+  margin: 0 0 6px;
+  color: #70aeb3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: 0.08em;
+}
+
+.status {
+  border: 1px solid #33434a;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: #91a1a7;
+  font-size: 12px;
+}
+
+.status.online {
+  border-color: #62b87b;
+  color: #91ddb0;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 680px;
+  overflow: hidden;
+  border: 1px solid #26353b;
+  border-radius: 18px;
+  background: #0d171b;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+}
+
+.city-canvas {
+  width: 100%;
+  min-height: 680px;
+  background:
+    linear-gradient(30deg, transparent 49.5%, rgba(92, 117, 123, 0.08) 50%, transparent 50.5%)
+      0 0 / 44px 44px,
+    linear-gradient(150deg, transparent 49.5%, rgba(92, 117, 123, 0.08) 50%, transparent 50.5%)
+      0 0 / 44px 44px,
+    #101c20;
+}
+
+.control-panel {
+  border-left: 1px solid #26353b;
+  padding: 24px;
+  background: rgba(10, 17, 21, 0.92);
+}
+
+.control-panel h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.control-panel p:last-child {
+  color: #9aabb1;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .city-canvas {
+    min-height: 520px;
+  }
+
+  .control-panel {
+    border-left: 0;
+    border-top: 1px solid #26353b;
+  }
+}
