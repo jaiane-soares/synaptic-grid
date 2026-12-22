@@ -55,3 +55,9 @@ async def simulation_speed(
 ) -> dict[str, object]:
     simulation.set_speed(speed)
     return simulation.status()
+
+
+@app.post("/api/simulation/step")
+async def simulation_step(dt: float = Query(default=0.1, ge=0.01, le=1.0)) -> dict[str, object]:
+    simulation.step(dt)
+    return simulation.status()
