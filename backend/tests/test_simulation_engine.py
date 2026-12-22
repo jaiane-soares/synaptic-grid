@@ -55,3 +55,26 @@ def test_reset_with_heavy_scenario_creates_expected_count() -> None:
 
     assert response.status_code == 200
     assert response.json()["vehicle_count"] == 36
+
+
+def test_status_contains_real_visual_state() -> None:
+    response = client.post(
+        "/api/simulation/reset",
+        params={"scenario": "moderate", "seed": 123},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["intersectionStates"]) == 9
+    assert len(payload["vehicles"]) == 18
+    assert {"x", "y", "direction"} <= set(payload["vehicles"][0])
+
+
+def test_step_endpoint_advances_running_simulation() -> None:
+    client.post("/api/simulation/reset")
+    client.post("/api/simulation/start")
+
+    response = client.post("/api/simulation/step?dt=0.1")
+
+    assert response.status_code == 200
+    assert response.json()["elapsed"] >= 0.1

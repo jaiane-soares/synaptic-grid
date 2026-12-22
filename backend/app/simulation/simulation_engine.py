@@ -98,6 +98,28 @@ class SimulationEngine:
     def status(self) -> dict[str, object]:
         total_wait = sum(vehicle.wait_time for vehicle in self.vehicles)
         stopped = sum(vehicle.wait_time > 0 for vehicle in self.vehicles)
+        vehicle_states = [
+            {
+                "id": vehicle.id,
+                "x": round(vehicle.position.x, 2),
+                "y": round(vehicle.position.y, 2),
+                "direction": vehicle.direction.value,
+                "waitTime": round(vehicle.wait_time, 2),
+            }
+            for vehicle in self.vehicles
+        ]
+        intersection_states = [
+            {
+                "row": intersection.row,
+                "column": intersection.column,
+                "x": intersection.position.x,
+                "y": intersection.position.y,
+                "northSouth": intersection.traffic_light.state_for("north-south").value,
+                "eastWest": intersection.traffic_light.state_for("east-west").value,
+            }
+            for row in self.city.intersections
+            for intersection in row
+        ]
         return {
             "running": self.running,
             "speed": self.speed,
@@ -111,4 +133,6 @@ class SimulationEngine:
                 2,
             ),
             "intersections": 9,
+            "vehicles": vehicle_states,
+            "intersectionStates": intersection_states,
         }
