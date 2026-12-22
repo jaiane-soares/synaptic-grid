@@ -277,7 +277,16 @@ export default function App() {
               </button>
             </div>
             <dl className="training-metrics">
-              <div><dt>Estado</dt><dd>{training?.running ? "Executando" : "Parado"}</dd></div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  {training?.stop_requested
+                    ? "Parando"
+                    : training?.running
+                      ? "Executando"
+                      : "Parado"}
+                </dd>
+              </div>
               <div>
                 <dt>Geracao</dt>
                 <dd>{training?.generation ?? 0}/{training?.target_generations ?? 0}</dd>
