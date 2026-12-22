@@ -1,5 +1,5 @@
 from app.main import app
-from app.simulation.models import TrafficScenario
+from app.simulation.models import SignalPhase, TrafficScenario
 from app.simulation.simulation_engine import SimulationEngine
 from fastapi.testclient import TestClient
 
@@ -23,6 +23,24 @@ def test_engine_starts_pauses_and_resets() -> None:
     assert not engine.running
     assert engine.scenario == TrafficScenario.HEAVY
     assert len(engine.vehicles) == 36
+
+
+def test_reset_restores_all_traffic_light_state() -> None:
+    engine = SimulationEngine()
+    light = engine.city.intersections[0][0].traffic_light
+
+    light.request_phase(SignalPhase.EAST_WEST)
+    light.step(8.0)
+    light.step(3.0)
+    light.step(2.0)
+    assert light.phase == SignalPhase.EAST_WEST
+
+    engine.reset()
+
+    assert light.phase == SignalPhase.NORTH_SOUTH
+    assert light.elapsed == 0.0
+    assert light.transition_elapsed == 0.0
+    assert light._transition_state is None
 
 
 def test_simulation_status_endpoint() -> None:

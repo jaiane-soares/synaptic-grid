@@ -53,7 +53,7 @@ pytest -q
 
 1. Motor de simulacao 3x3 (concluido).
 2. Renderer isometrico em Canvas (concluido).
-3. Integração NEAT-Python.
+3. Integração NEAT-Python (treinamento evolutivo implementado).
 4. Benchmarks fixed-time, rule-based e NEAT.
 5. Persistencia, testes e visualizacao completa.
 
@@ -102,4 +102,27 @@ npm run build
 O frontend consome `/api/simulation/status`, inicia, pausa e reinicia pela API,
 avança os passos da simulação e envia a velocidade selecionada. O zoom e a
 centralização da câmera são controlados diretamente pela interface.
+
+## Treinamento NEAT
+
+O backend usa NEAT-Python para evoluir redes reais com oito entradas normalizadas
+e duas saídas de preferência de fase. A função de fitness recompensa veículos
+atendidos e penaliza o tempo total de espera e os veículos restantes:
+
+```text
+fitness = atendidos * 10 - espera_total * 2 - veiculos_restantes * 3
+```
+
+Inicie o backend e o frontend e use o painel **Treinamento NEAT**, ou a API:
+
+```powershell
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/api/training/start?generations=3&scenario=light&seed=7"
+Invoke-RestMethod "http://127.0.0.1:8001/api/training/status"
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/api/training/stop"
+```
+
+O status inclui geração, melhor e médio fitness, espécies, tamanho da população
+e histórico por geração. Parar o treinamento conclui a geração que já está
+sendo avaliada. O melhor genoma é salvo localmente em
+`backend/data/best_genome.pkl`.
 
