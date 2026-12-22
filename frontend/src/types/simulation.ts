@@ -30,3 +30,28 @@ export type SimulationStatus = {
   vehicles?: VehicleState[];
   intersectionStates?: IntersectionState[];
 };
+
+export type TrainingGeneration = {
+  generation: number;
+  best_fitness: number;
+  mean_fitness: number;
+  species: number;
+  population_size: number;
+  best_genome: number;
+};
+
+export type TrainingStatus = {
+  running: boolean;
+  stop_requested: boolean;
+  generation: number;
+  target_generations: number;
+  best_fitness: number | null;
+  mean_fitness: number | null;
+  species: number;
+  population_size: number;
+  best_genome: number | null;
+  scenario: string | null;
+  seed: number | null;
+  history: TrainingGeneration[];
+  error: string | null;
+};

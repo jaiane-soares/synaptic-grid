@@ -110,7 +110,8 @@ h1 {
 .camera-controls button,
 .analytics-toggle,
 .simulation-actions button,
-.speed-actions button {
+.speed-actions button,
+.training-actions button {
   border: 1px solid #405157;
   border-radius: 8px;
   color: #dce8ee;
@@ -192,6 +193,83 @@ h1 {
 .speed-actions button.active {
   border-color: #70aeb3;
   background: #17343a;
+}
+
+.training-panel {
+  border-top: 1px solid #26353b;
+  padding-top: 18px;
+}
+
+.training-config {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.training-config label {
+  display: grid;
+  gap: 6px;
+  color: #82969c;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.training-config input,
+.training-config select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #405157;
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #dce8ee;
+  background: #101c20;
+}
+
+.training-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.training-actions button {
+  min-height: 36px;
+}
+
+.training-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.training-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+}
+
+.training-metrics div {
+  border: 1px solid #26353b;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.training-metrics dt {
+  color: #82969c;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.training-metrics dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.training-error {
+  color: #f08e88;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .control-panel h2 {

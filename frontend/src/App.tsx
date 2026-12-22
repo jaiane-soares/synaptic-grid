@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CityRenderer } from "./simulation/CityRenderer";
 import type { CameraState } from "./simulation/camera";
-import type { SimulationStatus } from "./types/simulation";
+import type { SimulationStatus, TrainingStatus } from "./types/simulation";
 
 const API_URL = "http://127.0.0.1:8001";
 
@@ -14,6 +14,10 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [status, setStatus] = useState<SimulationStatus | null>(null);
+  const [training, setTraining] = useState<TrainingStatus | null>(null);
+  const [trainingError, setTrainingError] = useState<string | null>(null);
+  const [generations, setGenerations] = useState(10);
+  const [scenario, setScenario] = useState<"light" | "moderate" | "heavy">("moderate");
   const [analytics, setAnalytics] = useState(true);
   const [camera, setCamera] = useState<CameraState>({
     zoom: 1,
@@ -29,6 +33,26 @@ export default function App() {
       })
       .then(setHealth)
       .catch(() => setHealth(null));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/training/status`);
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (active) setTraining(payload);
+      } catch {
+        if (active) setTraining(null);
+      }
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 1000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -113,6 +137,34 @@ export default function App() {
     await sendControl(`/api/simulation/speed?speed=${speed}`);
   };
 
+  const startTraining = async () => {
+    setTrainingError(null);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/training/start?generations=${generations}&scenario=${scenario}&seed=1`,
+        { method: "POST" },
+      );
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.detail ?? "Nao foi possivel iniciar o treino");
+      }
+      setTraining(payload);
+    } catch (error) {
+      setTrainingError(error instanceof Error ? error.message : "Falha ao iniciar o treino");
+    }
+  };
+
+  const stopTraining = async () => {
+    setTrainingError(null);
+    try {
+      const response = await fetch(`${API_URL}/api/training/stop`, { method: "POST" });
+      if (!response.ok) throw new Error("Nao foi possivel parar o treino");
+      setTraining(await response.json());
+    } catch (error) {
+      setTrainingError(error instanceof Error ? error.message : "Falha ao parar o treino");
+    }
+  };
+
   return (
     <main className="shell">
       <header>
@@ -181,6 +233,72 @@ export default function App() {
               </button>
             ))}
           </div>
+
+          <section className="training-panel">
+            <p className="panel-label">Treinamento NEAT</p>
+            <div className="training-config">
+              <label>
+                Geracoes
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={generations}
+                  onChange={(event) =>
+                    setGenerations(Math.max(1, Math.min(100, Number(event.target.value) || 1)))
+                  }
+                  disabled={training?.running}
+                />
+              </label>
+              <label>
+                Trafego
+                <select
+                  value={scenario}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (value === "light" || value === "moderate" || value === "heavy") {
+                      setScenario(value);
+                    }
+                  }}
+                  disabled={training?.running}
+                >
+                  <option value="light">Leve</option>
+                  <option value="moderate">Moderado</option>
+                  <option value="heavy">Intenso</option>
+                </select>
+              </label>
+            </div>
+            <div className="training-actions">
+              <button onClick={startTraining} disabled={training?.running}>
+                Treinar
+              </button>
+              <button onClick={stopTraining} disabled={!training?.running}>
+                Parar
+              </button>
+            </div>
+            <dl className="training-metrics">
+              <div><dt>Estado</dt><dd>{training?.running ? "Executando" : "Parado"}</dd></div>
+              <div>
+                <dt>Geracao</dt>
+                <dd>{training?.generation ?? 0}/{training?.target_generations ?? 0}</dd>
+              </div>
+              <div>
+                <dt>Melhor fitness</dt>
+                <dd>{training?.best_fitness?.toFixed(2) ?? "--"}</dd>
+              </div>
+              <div>
+                <dt>Media fitness</dt>
+                <dd>{training?.mean_fitness?.toFixed(2) ?? "--"}</dd>
+              </div>
+              <div><dt>Especies</dt><dd>{training?.species ?? 0}</dd></div>
+              <div><dt>Populacao</dt><dd>{training?.population_size ?? 0}</dd></div>
+            </dl>
+            {(trainingError || training?.error) && (
+              <p className="training-error" role="alert">
+                {trainingError ?? training?.error}
+              </p>
+            )}
+          </section>
         </aside>
       </section>
     </main>
