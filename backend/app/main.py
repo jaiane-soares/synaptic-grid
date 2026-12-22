@@ -1,7 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import Query
 
+from app.ai.training import NeatTrainingService
 from app.simulation.models import TrafficScenario
 from app.simulation.simulation_engine import SimulationEngine
 
@@ -16,6 +16,7 @@ app.add_middleware(
 )
 
 simulation = SimulationEngine()
+training = NeatTrainingService()
 
 
 @app.get("/api/health")
@@ -61,3 +62,25 @@ async def simulation_speed(
 async def simulation_step(dt: float = Query(default=0.1, ge=0.01, le=1.0)) -> dict[str, object]:
     simulation.step(dt)
     return simulation.status()
+
+
+@app.post("/api/training/start")
+async def training_start(
+    generations: int = Query(default=10, ge=1, le=100),
+    scenario: TrafficScenario = TrafficScenario.MODERATE,
+    seed: int = 1,
+) -> dict[str, object]:
+    try:
+        return training.start(generations, scenario, seed)
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/training/stop")
+async def training_stop() -> dict[str, object]:
+    return training.stop()
+
+
+@app.get("/api/training/status")
+async def training_status() -> dict[str, object]:
+    return training.status()
