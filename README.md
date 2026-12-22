@@ -17,9 +17,9 @@ Laboratorio visual de simulacao urbana onde redes neurais evoluem por NEAT para 
 ## Primeira execucao
 
 ```powershell
-cd C:\Users\jaian\neat-city\backend
+cd backend
 py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+. .\.venv\Scripts\Activate.ps1
 pip install -e .
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
@@ -27,7 +27,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 Em outro terminal:
 
 ```powershell
-cd C:\Users\jaian\neat-city\frontend
+cd frontend
 npm install
 npm run dev
 ```
