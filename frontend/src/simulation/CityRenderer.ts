@@ -1,5 +1,9 @@
 import { CameraState, projectPoint } from "./camera";
 import type { IntersectionState, SimulationStatus, VehicleState } from "../types/simulation";
+import { BuildingRenderer } from "./BuildingRenderer";
+import { EnvironmentRenderer } from "./EnvironmentRenderer";
+import { TrafficLightRenderer } from "./TrafficLightRenderer";
+import { AnalyticsOverlay } from "./AnalyticsOverlay";
 
 type RendererOptions = {
   camera: CameraState;
@@ -8,12 +12,35 @@ type RendererOptions = {
 };
 
 export class CityRenderer {
+  private buildingRenderer = new BuildingRenderer();
+  private environmentRenderer = new EnvironmentRenderer();
+  private trafficLightRenderer = new TrafficLightRenderer();
+  private analyticsOverlay = new AnalyticsOverlay();
+
   draw(context: CanvasRenderingContext2D, width: number, height: number, options: RendererOptions) {
     context.clearRect(0, 0, width, height);
     this.drawGround(context, width, height, options.camera);
     this.drawRoadNetwork(context, width, height, options.camera);
     this.drawBlocks(context, width, height, options.camera);
     this.drawIntersections(context, width, height, options.camera);
+    this.buildingRenderer.draw(context, width, height, options.camera);
+    this.environmentRenderer.draw(context, width, height, options.camera);
+    this.trafficLightRenderer.draw(
+      context,
+      width,
+      height,
+      options.camera,
+      options.status?.intersectionStates,
+    );
+    if (options.analytics) {
+      this.analyticsOverlay.draw(
+        context,
+        width,
+        height,
+        options.camera,
+        options.status?.intersectionStates,
+      );
+    }
     this.drawVehicles(context, width, height, options.camera, options.status);
   }
 
