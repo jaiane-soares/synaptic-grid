@@ -16,6 +16,8 @@ class SimulationEngine:
         self.running = False
         self.speed = 1.0
         self.elapsed = 0.0
+        self.served_count = 0
+        self.total_wait_time = 0.0
         self.vehicles = TrafficGenerator(seed).generate(
             scenario,
             boundary=self.city.boundary,
@@ -43,6 +45,8 @@ class SimulationEngine:
 
         self.running = False
         self.elapsed = 0.0
+        self.served_count = 0
+        self.total_wait_time = 0.0
         self.vehicles = TrafficGenerator(self.seed).generate(
             self.scenario,
             boundary=self.city.boundary,
@@ -64,6 +68,7 @@ class SimulationEngine:
 
         active_vehicles = []
         for vehicle in self.vehicles:
+            previous_wait = vehicle.wait_time
             for row in self.city.intersections:
                 for intersection in row:
                     if (
@@ -76,8 +81,6 @@ class SimulationEngine:
                             if direction.value in ("north", "south")
                             else "east-west"
                         )
-                        from app.simulation.models import SignalState
-
                         state = intersection.traffic_light.state_for(axis)
                         VehicleController.step(vehicle, scaled_dt, state)
                         break
@@ -86,6 +89,7 @@ class SimulationEngine:
                 break
             else:
                 VehicleController.step(vehicle, scaled_dt)
+            self.total_wait_time += vehicle.wait_time - previous_wait
 
             if (
                 -5.0 <= vehicle.position.x <= self.city.boundary + 5.0
@@ -93,6 +97,7 @@ class SimulationEngine:
             ):
                 active_vehicles.append(vehicle)
 
+        self.served_count += len(self.vehicles) - len(active_vehicles)
         self.vehicles = active_vehicles
 
     def status(self) -> dict[str, object]:
@@ -128,6 +133,8 @@ class SimulationEngine:
             "seed": self.seed,
             "vehicle_count": len(self.vehicles),
             "stopped_count": stopped,
+            "served_count": self.served_count,
+            "total_wait_time": round(self.total_wait_time, 2),
             "average_wait": round(
                 total_wait / len(self.vehicles) if self.vehicles else 0.0,
                 2,
