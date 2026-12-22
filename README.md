@@ -32,6 +32,23 @@ npm install
 npm run dev
 ```
 
+## Desenvolvimento
+
+Para verificar o frontend:
+
+```powershell
+cd frontend
+npm run check
+```
+
+Para verificar o backend:
+
+```powershell
+cd backend
+. .\.venv\Scripts\Activate.ps1
+pytest -q
+```
+
 ## Proximas fases
 
 1. Motor de simulacao 3x3 (concluido).
