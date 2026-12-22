@@ -1,0 +1,57 @@
+from app.main import app
+from app.simulation.models import TrafficScenario
+from app.simulation.simulation_engine import SimulationEngine
+from fastapi.testclient import TestClient
+
+
+client = TestClient(app)
+
+
+def test_engine_starts_pauses_and_resets() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+
+    engine.start()
+    engine.step(1.0)
+    assert engine.running
+    assert engine.elapsed == 1.0
+
+    engine.pause()
+    engine.step(1.0)
+    assert engine.elapsed == 1.0
+
+    engine.reset(TrafficScenario.HEAVY, seed=9)
+    assert not engine.running
+    assert engine.scenario == TrafficScenario.HEAVY
+    assert len(engine.vehicles) == 36
+
+
+def test_simulation_status_endpoint() -> None:
+    response = client.get("/api/simulation/status")
+
+    assert response.status_code == 200
+    assert response.json()["intersections"] == 9
+
+
+def test_simulation_control_endpoints() -> None:
+    started = client.post("/api/simulation/start")
+    paused = client.post("/api/simulation/pause")
+    sped = client.post("/api/simulation/speed?speed=2")
+    reset = client.post(
+        "/api/simulation/reset",
+        params={"scenario": "light", "seed": 42},
+    )
+
+    assert started.json()["running"] is True
+    assert paused.json()["running"] is False
+    assert sped.json()["speed"] == 2.0
+    assert reset.json()["scenario"] == "light"
+
+
+def test_reset_with_heavy_scenario_creates_expected_count() -> None:
+    response = client.post(
+        "/api/simulation/reset",
+        params={"scenario": "heavy", "seed": 123},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["vehicle_count"] == 36
