@@ -34,8 +34,8 @@ npm run dev
 
 ## Proximas fases
 
-1. Motor de simulacao 3x3 (em andamento).
-2. Renderer isometrico em Canvas.
+1. Motor de simulacao 3x3 (concluido).
+2. Renderer isometrico em Canvas (concluido).
 3. Integração NEAT-Python.
 4. Benchmarks fixed-time, rule-based e NEAT.
 5. Persistencia, testes e visualizacao completa.
@@ -62,4 +62,27 @@ Endpoints principais:
 
 Os cenarios disponiveis sao `light`, `moderate` e `heavy`. A mesma seed gera
 o mesmo conjunto inicial de veiculos.
+
+## Visualizacao isometrica
+
+A tela principal usa HTML Canvas 2D com arquitetura em camadas:
+
+- `CityRenderer`: composição da cena.
+- `BuildingRenderer`: edifícios com fachadas laterais e telhados.
+- `EnvironmentRenderer`: vegetação urbana.
+- `TrafficLightRenderer`: estados reais dos semáforos.
+- `AnalyticsOverlay`: indicadores visuais dos cruzamentos.
+- `camera.ts`: projeção isométrica e controle de câmera.
+
+Com o backend ativo, iniciar a interface:
+
+```powershell
+cd frontend
+npm run dev
+npm run build
+```
+
+O frontend consome `/api/simulation/status`, inicia, pausa e reinicia pela API,
+avança os passos da simulação e envia a velocidade selecionada. O zoom e a
+centralização da câmera são controlados diretamente pela interface.
 
