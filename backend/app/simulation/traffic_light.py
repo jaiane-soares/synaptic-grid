@@ -20,6 +20,13 @@ class TrafficLight:
     def request_phase(self, desired_phase: SignalPhase) -> None:
         self._desired_phase = desired_phase
 
+    def reset(self) -> None:
+        self.phase = SignalPhase.NORTH_SOUTH
+        self.elapsed = 0.0
+        self.transition_elapsed = 0.0
+        self._desired_phase = SignalPhase.NORTH_SOUTH
+        self._transition_state = None
+
     def step(self, dt: float) -> None:
         if self._transition_state is not None:
             self.transition_elapsed += dt

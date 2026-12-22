@@ -53,7 +53,7 @@ class SimulationEngine:
         )
         for row in self.city.intersections:
             for intersection in row:
-                intersection.traffic_light.elapsed = 0.0
+                intersection.traffic_light.reset()
 
     def step(self, dt: float) -> None:
         if not self.running:
