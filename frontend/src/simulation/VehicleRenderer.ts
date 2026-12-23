@@ -1,4 +1,4 @@
-import { CameraState, getCameraScale, projectHeading, projectPoint } from "./camera";
+import { CameraState, getCameraScale, projectPoint } from "./camera";
 import type { VehicleState } from "../types/simulation";
 import type { SceneRenderItem } from "./SceneRenderItem";
 
@@ -54,28 +54,37 @@ export class VehicleRenderer {
     camera: CameraState,
     vehicle: VehicleState,
   ) {
-    const point = projectPoint(vehicle.x, vehicle.y, camera, width, height);
     const scale = getCameraScale(camera, width, height);
     const vehicleIndex = Number(vehicle.id.split("-").at(-1)) || 0;
     const vehicleType = vehicleIndex % 12;
     const bodyLength = vehicleType < 2 ? 18 : vehicleType < 4 ? 12 : 8;
     const bodyWidth = vehicleType < 2 ? 7 : 5;
+    const headingX = Math.cos(vehicle.heading);
+    const headingY = Math.sin(vehicle.heading);
+    const pointAt = (along: number, across: number) =>
+      projectPoint(
+        vehicle.x + headingX * along - headingY * across,
+        vehicle.y + headingY * along + headingX * across,
+        camera,
+        width,
+        height,
+      );
+    const body = [
+      pointAt(-bodyLength / 2, -bodyWidth / 2),
+      pointAt(bodyLength / 2, -bodyWidth / 2),
+      pointAt(bodyLength / 2, bodyWidth / 2),
+      pointAt(-bodyLength / 2, bodyWidth / 2),
+    ];
+    const drawPolygon = (points: { x: number; y: number }[]) => {
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      points.slice(1).forEach((point) => context.lineTo(point.x, point.y));
+      context.closePath();
+    };
 
     context.save();
-    context.translate(point.x, point.y);
-    context.rotate(projectHeading(vehicle.heading));
-
     context.fillStyle = "rgba(4, 9, 10, 0.44)";
-    context.beginPath();
-    context.ellipse(
-      2 * scale,
-      3 * scale,
-      bodyLength * 0.58 * scale,
-      bodyWidth * 0.82 * scale,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    drawPolygon(body.map((corner) => ({ x: corner.x + 2 * scale, y: corner.y + 3 * scale })));
     context.fill();
 
     context.fillStyle =
@@ -86,24 +95,19 @@ export class VehicleRenderer {
           : "#72c6cf";
     context.strokeStyle = "rgba(18, 30, 33, 0.9)";
     context.lineWidth = Math.max(0.7, scale * 0.55);
-    context.beginPath();
-    context.roundRect(
-      (-bodyLength / 2) * scale,
-      (-bodyWidth / 2) * scale,
-      bodyLength * scale,
-      bodyWidth * scale,
-      2 * scale,
-    );
+    drawPolygon(body);
     context.fill();
     context.stroke();
 
+    const cabin = [
+        pointAt(-bodyLength * 0.12, -bodyWidth * 0.34),
+        pointAt(bodyLength * 0.24, -bodyWidth * 0.34),
+        pointAt(bodyLength * 0.24, bodyWidth * 0.34),
+        pointAt(-bodyLength * 0.12, bodyWidth * 0.34),
+    ];
     context.fillStyle = "#24373b";
-    context.fillRect(
-      -bodyLength * scale * 0.16,
-      -bodyWidth * scale * 0.34,
-      bodyLength * scale * 0.34,
-      bodyWidth * scale * 0.68,
-    );
+    drawPolygon(cabin);
+    context.fill();
     context.restore();
   }
 
