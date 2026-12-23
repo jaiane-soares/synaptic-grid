@@ -142,7 +142,7 @@ export class RoadRenderer {
     height: number,
     camera: CameraState,
   ) {
-    const stripeOffsets = [-8, 0, 8];
+    const stripeOffsets = [-4, 4];
     const halfRoadWidth = ROAD_HALF_WIDTH - 4;
     for (const x of ROAD_CENTERS) {
       for (const y of ROAD_CENTERS) {
@@ -151,13 +151,13 @@ export class RoadRenderer {
             const acrossHorizontalRoad: WorldPoint[] = [
               [x - halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe],
               [x + halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe],
-              [x + halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe + 3],
-              [x - halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe + 3],
+              [x + halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe + 2],
+              [x - halfRoadWidth, y + side * CROSSWALK_OFFSET + stripe + 2],
             ];
             const acrossVerticalRoad: WorldPoint[] = [
               [x + side * CROSSWALK_OFFSET + stripe, y - halfRoadWidth],
-              [x + side * CROSSWALK_OFFSET + stripe + 3, y - halfRoadWidth],
-              [x + side * CROSSWALK_OFFSET + stripe + 3, y + halfRoadWidth],
+              [x + side * CROSSWALK_OFFSET + stripe + 2, y - halfRoadWidth],
+              [x + side * CROSSWALK_OFFSET + stripe + 2, y + halfRoadWidth],
               [x + side * CROSSWALK_OFFSET + stripe, y + halfRoadWidth],
             ];
             this.drawWorldPolygon(

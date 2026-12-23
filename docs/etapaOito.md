@@ -82,6 +82,8 @@ A estrutura urbana deverá respeitar a lógica da simulação de trânsito.
 
 A geometria visual deverá corresponder às posições e direções utilizadas pelo motor de simulação.
 
+Exibir um único poste compacto por cruzamento, com os estados N/S e E/W identificados. Manter as faixas de pedestres curtas e discretas, apenas nas entradas dos cruzamentos.
+
 ## 8.5 Veículos animados
 
 Os veículos deverão ser renderizados em Canvas 2D.
@@ -103,6 +105,8 @@ A orientação visual deverá acompanhar a direção real do veículo.
 Os veículos deverão respeitar as faixas, os semáforos e a distância de segurança.
 
 A movimentação deverá ser suave e contínua.
+
+Projetar os vértices da carroceria a partir das coordenadas e dimensões no plano da rua, usando a mesma transformação isométrica da malha viária. Não representar o veículo somente como um retângulo rotacionado no espaço da tela.
 
 Não utilizar teletransporte entre posições.
 
