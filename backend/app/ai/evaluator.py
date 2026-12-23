@@ -15,7 +15,11 @@ def evaluate_genome(
     dt: float = 0.1,
 ) -> float:
     controller = NeatTrafficController.from_genome(genome, config)
-    engine = SimulationEngine(scenario=scenario, seed=seed)
+    engine = SimulationEngine(
+        scenario=scenario,
+        seed=seed,
+        auto_signal_control=False,
+    )
     engine.start()
 
     for _ in range(steps):
