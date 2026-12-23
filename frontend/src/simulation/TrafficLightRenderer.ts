@@ -45,7 +45,7 @@ export class TrafficLightRenderer {
     eastWest: "red" | "yellow" | "green",
   ) {
     const base = projectPoint(worldX, worldY, camera, width, height);
-    const housingWidth = 8 * scale;
+    const housingWidth = 19 * scale;
     const housingHeight = 14 * scale;
     const housingY = base.y - 21 * scale;
 
@@ -73,17 +73,27 @@ export class TrafficLightRenderer {
     context.fill();
 
     const lights = { red: "#ed6a67", yellow: "#e4bd62", green: "#70c58a" };
-    [northSouth, eastWest].forEach((state, index) => {
+    const axes = [
+      { label: "N/S", state: northSouth },
+      { label: "E/W", state: eastWest },
+    ];
+    context.font = `${Math.max(4.5, 5.5 * scale)}px sans-serif`;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    axes.forEach(({ label, state }, index) => {
+      const lightY = housingY + (4 + index * 6) * scale;
       context.fillStyle = lights[state];
       context.beginPath();
       context.arc(
-        base.x,
-        housingY + (4 + index * 6) * scale,
+        base.x - 6 * scale,
+        lightY,
         1.6 * scale,
         0,
         Math.PI * 2,
       );
       context.fill();
+      context.fillStyle = "#b9c3bd";
+      context.fillText(label, base.x - 3.5 * scale, lightY);
     });
   }
 }
