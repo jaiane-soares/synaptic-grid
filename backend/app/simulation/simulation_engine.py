@@ -198,22 +198,52 @@ class SimulationEngine:
     ) -> bool:
         forward_x = math.cos(heading)
         forward_y = math.sin(heading)
+        segment = (
+            vehicle.route[vehicle.route_index]
+            if vehicle.route_index < len(vehicle.route)
+            else None
+        )
         for other in self.vehicles:
             if other.id == vehicle.id:
                 continue
-            delta_x = other.position.x - candidate.x
-            delta_y = other.position.y - candidate.y
-            distance = math.hypot(delta_x, delta_y)
-            if distance < COLLISION_DISTANCE:
-                return False
+
+            if segment is not None and segment.signal_axis is not None:
+                other_segment = (
+                    other.route[other.route_index]
+                    if other.route_index < len(other.route)
+                    else None
+                )
+                if (
+                    other.segment_progress > 1e-8
+                    and other_segment is not None
+                    and other_segment.signal_axis is not None
+                    and segment.intersection_row == other_segment.intersection_row
+                    and segment.intersection_column == other_segment.intersection_column
+                    and self._movement_paths_conflict(segment, other_segment)
+                ):
+                    return False
 
             if math.cos(other.heading - heading) < 0.75:
                 continue
+            delta_x = other.position.x - candidate.x
+            delta_y = other.position.y - candidate.y
             forward_gap = delta_x * forward_x + delta_y * forward_y
             lateral_gap = abs(-delta_x * forward_y + delta_y * forward_x)
             if 0 < forward_gap < VEHICLE_SAFE_GAP and lateral_gap < LANE_OFFSET * 0.75:
                 return False
         return True
+
+    @staticmethod
+    def _movement_paths_conflict(
+        first: RouteSegment,
+        second: RouteSegment,
+    ) -> bool:
+        return any(
+            math.dist((first_point.x, first_point.y), (second_point.x, second_point.y))
+            < COLLISION_DISTANCE
+            for first_point in first.points
+            for second_point in second.points
+        )
 
     def status(self) -> dict[str, object]:
         total_wait = sum(vehicle.wait_time for vehicle in self.vehicles)

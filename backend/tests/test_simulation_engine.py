@@ -185,6 +185,85 @@ def test_engine_advances_vehicles_along_valid_routes() -> None:
     assert observed_turn
 
 
+def test_vehicle_waits_for_conflicting_movement_to_clear_intersection() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+    eastbound = RouteSegment(
+        points=(Point(60, 108), Point(100, 108), Point(140, 108)),
+        direction=Direction.EAST,
+        signal_axis=SignalPhase.EAST_WEST,
+        intersection_row=1,
+        intersection_column=1,
+    )
+    southbound = RouteSegment(
+        points=(Point(100, 60), Point(100, 100), Point(100, 140)),
+        direction=Direction.SOUTH,
+        signal_axis=SignalPhase.NORTH_SOUTH,
+        intersection_row=1,
+        intersection_column=1,
+    )
+    entering = Vehicle(
+        id="entering",
+        position=Point(60, 108),
+        direction=Direction.EAST,
+        route=[eastbound],
+    )
+    occupying = Vehicle(
+        id="occupying",
+        position=Point(100, 90),
+        direction=Direction.SOUTH,
+        route=[southbound],
+        segment_progress=30,
+    )
+    engine.vehicles = [entering, occupying]
+
+    assert not engine._can_vehicle_move(entering, Point(70, 108), 0.0)
+
+
+def test_non_conflicting_movements_can_share_an_intersection() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+    eastbound = RouteSegment(
+        points=(Point(60, 108), Point(100, 108), Point(140, 108)),
+        direction=Direction.EAST,
+        signal_axis=SignalPhase.EAST_WEST,
+        intersection_row=1,
+        intersection_column=1,
+    )
+    westbound = RouteSegment(
+        points=(Point(140, 92), Point(100, 92), Point(60, 92)),
+        direction=Direction.WEST,
+        signal_axis=SignalPhase.EAST_WEST,
+        intersection_row=1,
+        intersection_column=1,
+    )
+    entering = Vehicle(
+        id="entering",
+        position=Point(60, 108),
+        direction=Direction.EAST,
+        route=[eastbound],
+    )
+    occupying = Vehicle(
+        id="occupying",
+        position=Point(120, 92),
+        direction=Direction.WEST,
+        route=[westbound],
+        segment_progress=20,
+    )
+    engine.vehicles = [entering, occupying]
+
+    assert engine._can_vehicle_move(entering, Point(70, 108), 0.0)
+
+
+def test_moderate_traffic_keeps_moving_through_intersections() -> None:
+    engine = SimulationEngine(TrafficScenario.MODERATE, seed=1)
+    engine.start()
+
+    for _ in range(1200):
+        engine.step(0.1)
+
+    assert engine.served_count >= 10
+    assert all(vehicle.motion_state.value != "queued" for vehicle in engine.vehicles)
+
+
 def test_step_endpoint_advances_running_simulation() -> None:
     client.post("/api/simulation/reset")
     client.post("/api/simulation/start")
