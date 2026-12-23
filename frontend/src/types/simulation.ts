@@ -5,6 +5,9 @@ export type VehicleState = {
   x: number;
   y: number;
   direction: Direction;
+  heading: number;
+  speed: number;
+  motionState: "moving" | "stopped" | "queued";
   waitTime: number;
 };
 
@@ -23,9 +26,11 @@ export type SimulationStatus = {
   elapsed: number;
   scenario: "light" | "moderate" | "heavy";
   seed: number;
-  vehicleCount: number;
-  stoppedCount: number;
-  averageWait: number;
+  vehicle_count: number;
+  stopped_count: number;
+  average_wait: number;
+  served_count: number;
+  total_wait_time: number;
   intersections: number;
   vehicles?: VehicleState[];
   intersectionStates?: IntersectionState[];

@@ -24,6 +24,10 @@ export default function App() {
     offsetX: 0,
     offsetY: 20,
   });
+  const rendererRef = useRef<CityRenderer | null>(null);
+  if (!rendererRef.current) rendererRef.current = new CityRenderer();
+  const renderOptionsRef = useRef({ camera, analytics, status });
+  renderOptionsRef.current = { camera, analytics, status };
 
   useEffect(() => {
     fetch(`${API_URL}/api/health`)
@@ -77,9 +81,8 @@ export default function App() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const renderer = new CityRenderer();
+    const renderer = rendererRef.current;
+    if (!canvas || !renderer) return;
     let animationFrame = 0;
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
@@ -98,11 +101,12 @@ export default function App() {
     const render = () => {
       const context = canvas.getContext("2d");
       if (context) {
-        renderer.draw(context, canvas.clientWidth, canvas.clientHeight, {
-          camera,
-          analytics,
-          status,
-        });
+        renderer.draw(
+          context,
+          canvas.clientWidth,
+          canvas.clientHeight,
+          renderOptionsRef.current,
+        );
       }
       animationFrame = requestAnimationFrame(render);
     };
@@ -112,7 +116,7 @@ export default function App() {
       observer.disconnect();
       cancelAnimationFrame(animationFrame);
     };
-  }, [camera, analytics, status]);
+  }, []);
 
   useEffect(() => {
     if (!status?.running) return;
@@ -207,9 +211,9 @@ export default function App() {
           <h2>{status?.running ? "Simulacao ativa" : "Simulacao pausada"}</h2>
 
           <dl className="metrics">
-            <div><dt>Veiculos</dt><dd>{status?.vehicleCount ?? 0}</dd></div>
-            <div><dt>Parados</dt><dd>{status?.stoppedCount ?? 0}</dd></div>
-            <div><dt>Espera media</dt><dd>{status?.averageWait?.toFixed(1) ?? "0.0"} s</dd></div>
+            <div><dt>Veiculos</dt><dd>{status?.vehicle_count ?? 0}</dd></div>
+            <div><dt>Parados</dt><dd>{status?.stopped_count ?? 0}</dd></div>
+            <div><dt>Espera media</dt><dd>{status?.average_wait?.toFixed(1) ?? "0.0"} s</dd></div>
             <div><dt>Tempo</dt><dd>{status?.elapsed?.toFixed(1) ?? "0.0"} s</dd></div>
           </dl>
 
