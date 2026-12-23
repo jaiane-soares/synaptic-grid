@@ -65,10 +65,10 @@ class RoadNetwork:
         spawn_distance: float = 0.0,
     ) -> list[RouteSegment]:
         current_intersection = self._entry_intersection(lane_center, direction)
-        current_position = self.lane_position(
-            current_intersection.x,
-            current_intersection.y,
+        current_position = self._lane_position_along(
+            current_intersection,
             direction,
+            -ROAD_EXTENSION,
         )
         dx, dy = _VECTORS[direction]
         current_position = Point(
@@ -79,30 +79,20 @@ class RoadNetwork:
         max_intersections = self.grid_size * self.grid_size + self.grid_size
 
         for visit in range(max_intersections):
-            next_intersection = self._move_intersection(current_intersection, direction)
-            if not self._inside_network(next_intersection):
-                exit_point = self._lane_position_along(
-                    current_intersection,
-                    direction,
-                    ROAD_EXTENSION,
-                )
-                self._append_line(route, current_position, exit_point, direction)
-                return self._validate_route(route)
-
             stop_line = self._lane_position_along(
-                next_intersection,
+                current_intersection,
                 direction,
                 -STOP_DISTANCE,
             )
             self._append_line(route, current_position, stop_line, direction)
             outgoing = self._choose_outgoing(
-                next_intersection,
+                current_intersection,
                 direction,
                 rng,
                 force_exit=visit >= max_intersections - 3,
             )
             exit_line = self._lane_position_along(
-                next_intersection,
+                current_intersection,
                 outgoing,
                 STOP_DISTANCE,
             )
@@ -112,9 +102,19 @@ class RoadNetwork:
                     exit_line,
                     direction,
                     outgoing,
-                    next_intersection,
+                    current_intersection,
                 )
             )
+            next_intersection = self._move_intersection(current_intersection, outgoing)
+            if not self._inside_network(next_intersection):
+                exit_point = self._lane_position_along(
+                    current_intersection,
+                    outgoing,
+                    ROAD_EXTENSION,
+                )
+                self._append_line(route, exit_line, exit_point, outgoing)
+                return self._validate_route(route)
+
             current_intersection = next_intersection
             current_position = exit_line
             direction = outgoing
