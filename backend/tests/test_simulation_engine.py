@@ -1,3 +1,5 @@
+import math
+
 from app.main import app
 from app.simulation.models import (
     Direction,
@@ -165,14 +167,22 @@ def test_engine_advances_vehicles_along_valid_routes() -> None:
     engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
     initial_positions = {vehicle.id: vehicle.position for vehicle in engine.vehicles}
     engine.start()
+    observed_turn = False
 
-    for _ in range(50):
+    for _ in range(400):
         engine.step(0.1)
+        for vehicle in engine.vehicles:
+            assert engine.road_network.is_drivable(vehicle.position)
+            cardinal_distance = min(
+                abs(math.atan2(math.sin(vehicle.heading - angle), math.cos(vehicle.heading - angle)))
+                for angle in (0, math.pi / 2, math.pi, -math.pi / 2)
+            )
+            observed_turn |= cardinal_distance > 0.02
 
     assert any(
         vehicle.position != initial_positions[vehicle.id] for vehicle in engine.vehicles
     )
-    assert all(engine.road_network.is_drivable(vehicle.position) for vehicle in engine.vehicles)
+    assert observed_turn
 
 
 def test_step_endpoint_advances_running_simulation() -> None:
