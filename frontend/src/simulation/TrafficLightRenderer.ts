@@ -12,23 +12,25 @@ export class TrafficLightRenderer {
     intersections: IntersectionState[] | undefined,
   ): SceneRenderItem[] {
     const scale = getCameraScale(camera, width, height);
-    return (intersections ?? []).flatMap((intersection) =>
-      [
-        {
-          x: intersection.x - SIGNAL_OFFSET,
-          y: intersection.y + SIGNAL_OFFSET,
-          state: intersection.northSouth,
-        },
-        {
-          x: intersection.x + SIGNAL_OFFSET,
-          y: intersection.y - SIGNAL_OFFSET,
-          state: intersection.eastWest,
-        },
-      ].map(({ x, y, state }) => ({
+    return (intersections ?? []).map((intersection) => {
+      const x = intersection.x + SIGNAL_OFFSET;
+      const y = intersection.y + SIGNAL_OFFSET;
+      return {
         depth: x + y,
-        draw: () => this.drawPole(context, width, height, camera, x, y, scale, state),
-      })),
-    );
+        draw: () =>
+          this.drawPole(
+            context,
+            width,
+            height,
+            camera,
+            x,
+            y,
+            scale,
+            intersection.northSouth,
+            intersection.eastWest,
+          ),
+      };
+    });
   }
 
   private drawPole(
@@ -39,12 +41,13 @@ export class TrafficLightRenderer {
     worldX: number,
     worldY: number,
     scale: number,
-    state: "red" | "yellow" | "green",
+    northSouth: "red" | "yellow" | "green",
+    eastWest: "red" | "yellow" | "green",
   ) {
     const base = projectPoint(worldX, worldY, camera, width, height);
-    const housingWidth = 6 * scale;
-    const housingHeight = 15 * scale;
-    const housingY = base.y - 22 * scale;
+    const housingWidth = 8 * scale;
+    const housingHeight = 14 * scale;
+    const housingY = base.y - 21 * scale;
 
     context.fillStyle = "rgba(5, 10, 11, 0.38)";
     context.beginPath();
@@ -69,15 +72,14 @@ export class TrafficLightRenderer {
     );
     context.fill();
 
-    const colors = ["red", "yellow", "green"] as const;
     const lights = { red: "#ed6a67", yellow: "#e4bd62", green: "#70c58a" };
-    colors.forEach((color, index) => {
-      context.fillStyle = color === state ? lights[color] : "#435052";
+    [northSouth, eastWest].forEach((state, index) => {
+      context.fillStyle = lights[state];
       context.beginPath();
       context.arc(
         base.x,
-        housingY + (3 + index * 4.5) * scale,
-        1.15 * scale,
+        housingY + (4 + index * 6) * scale,
+        1.6 * scale,
         0,
         Math.PI * 2,
       );
