@@ -104,6 +104,8 @@ Os veículos deverão respeitar as faixas, os semáforos e a distância de segur
 
 A movimentação deverá ser suave e contínua.
 
+Projetar os vértices da carroceria a partir das coordenadas e dimensões no plano da rua, usando a mesma transformação isométrica da malha viária. Não representar o veículo somente como um retângulo rotacionado no espaço da tela.
+
 Não utilizar teletransporte entre posições.
 
 ## 8.6 Semáforos
