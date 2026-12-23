@@ -1,4 +1,5 @@
 from app.simulation.models import TrafficScenario
+from app.simulation.road_network import RoadNetwork
 from app.simulation.traffic_generator import TrafficGenerator
 
 
@@ -17,3 +18,11 @@ def test_seed_reproduces_the_same_traffic() -> None:
     assert [(v.position, v.direction, v.speed) for v in first] == [
         (v.position, v.direction, v.speed) for v in second
     ]
+
+
+def test_vehicles_spawn_on_rendered_road_centerlines() -> None:
+    network = RoadNetwork()
+    vehicles = TrafficGenerator(seed=7).generate(TrafficScenario.HEAVY)
+
+    for vehicle in vehicles:
+        assert network.is_drivable(vehicle.position)
