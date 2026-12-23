@@ -81,11 +81,33 @@ export class VehicleRenderer {
       points.slice(1).forEach((point) => context.lineTo(point.x, point.y));
       context.closePath();
     };
+    const drawLight = (along: number, across: number, color: string) => {
+      const light = pointAt(along, across);
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(light.x, light.y, Math.max(0.7, scale * 0.6), 0, Math.PI * 2);
+      context.fill();
+    };
 
     context.save();
     context.fillStyle = "rgba(4, 9, 10, 0.44)";
     drawPolygon(body.map((corner) => ({ x: corner.x + 2 * scale, y: corner.y + 3 * scale })));
     context.fill();
+
+    context.fillStyle = "#182427";
+    for (const along of [-bodyLength * 0.28, bodyLength * 0.28]) {
+      for (const side of [-1, 1]) {
+        const across = side * bodyWidth * 0.48;
+        const wheel = [
+          pointAt(along - bodyLength * 0.07, across - side * bodyWidth * 0.09),
+          pointAt(along + bodyLength * 0.07, across - side * bodyWidth * 0.09),
+          pointAt(along + bodyLength * 0.07, across + side * bodyWidth * 0.09),
+          pointAt(along - bodyLength * 0.07, across + side * bodyWidth * 0.09),
+        ];
+        drawPolygon(wheel);
+        context.fill();
+      }
+    }
 
     context.fillStyle =
       vehicle.motionState === "queued"
@@ -108,6 +130,21 @@ export class VehicleRenderer {
     context.fillStyle = "#24373b";
     drawPolygon(cabin);
     context.fill();
+
+    drawLight(
+      bodyLength * 0.43,
+      -bodyWidth * 0.27,
+      vehicle.motionState === "moving" ? "#f0e2b0" : "#c2b98f",
+    );
+    drawLight(
+      bodyLength * 0.43,
+      bodyWidth * 0.27,
+      vehicle.motionState === "moving" ? "#f0e2b0" : "#c2b98f",
+    );
+    const tailLight =
+      vehicle.motionState === "moving" ? "#a6544c" : "#ef7667";
+    drawLight(-bodyLength * 0.43, -bodyWidth * 0.27, tailLight);
+    drawLight(-bodyLength * 0.43, bodyWidth * 0.27, tailLight);
     context.restore();
   }
 
