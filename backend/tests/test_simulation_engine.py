@@ -1,5 +1,12 @@
 from app.main import app
-from app.simulation.models import SignalPhase, TrafficScenario
+from app.simulation.models import (
+    Direction,
+    Point,
+    RouteSegment,
+    SignalPhase,
+    TrafficScenario,
+    Vehicle,
+)
 from app.simulation.simulation_engine import SimulationEngine
 from fastapi.testclient import TestClient
 
@@ -23,6 +30,69 @@ def test_engine_starts_pauses_and_resets() -> None:
     assert not engine.running
     assert engine.scenario == TrafficScenario.HEAVY
     assert len(engine.vehicles) == 36
+
+
+def test_live_simulation_alternates_phases_when_traffic_is_clear() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+    engine.vehicles = []
+    engine.start()
+
+    for _ in range(150):
+        engine.step(0.1)
+
+    assert all(
+        intersection.traffic_light.phase == SignalPhase.EAST_WEST
+        for row in engine.city.intersections
+        for intersection in row
+    )
+
+
+def test_neat_evaluation_can_disable_live_fallback_signal_control() -> None:
+    engine = SimulationEngine(
+        TrafficScenario.LIGHT,
+        seed=3,
+        auto_signal_control=False,
+    )
+    engine.vehicles = []
+    engine.start()
+
+    for _ in range(150):
+        engine.step(0.1)
+
+    assert all(
+        intersection.traffic_light.phase == SignalPhase.NORTH_SOUTH
+        for row in engine.city.intersections
+        for intersection in row
+    )
+
+
+def test_live_signal_controller_prioritizes_approaching_queue() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+    light = engine.city.intersections[1][1].traffic_light
+    light.elapsed = light.minimum_green
+    engine.vehicles = [
+        Vehicle(
+            id="eastbound-queue",
+            position=Point(60, 108),
+            direction=Direction.EAST,
+            route=[
+                RouteSegment(
+                    points=(Point(60, 108), Point(100, 108)),
+                    direction=Direction.EAST,
+                    signal_axis=SignalPhase.EAST_WEST,
+                    intersection_row=1,
+                    intersection_column=1,
+                )
+            ],
+        )
+    ]
+    engine.start()
+    engine.step(0.1)
+
+    assert light.transitioning
+    for _ in range(50):
+        engine.step(0.1)
+    assert light.phase == SignalPhase.EAST_WEST
 
 
 def test_reset_restores_all_traffic_light_state() -> None:
@@ -85,7 +155,24 @@ def test_status_contains_real_visual_state() -> None:
     payload = response.json()
     assert len(payload["intersectionStates"]) == 9
     assert len(payload["vehicles"]) == 18
-    assert {"x", "y", "direction"} <= set(payload["vehicles"][0])
+    assert {"x", "y", "direction", "heading", "speed", "motionState"} <= set(
+        payload["vehicles"][0]
+    )
+    assert payload["vehicle_count"] == len(payload["vehicles"])
+
+
+def test_engine_advances_vehicles_along_valid_routes() -> None:
+    engine = SimulationEngine(TrafficScenario.LIGHT, seed=3)
+    initial_positions = {vehicle.id: vehicle.position for vehicle in engine.vehicles}
+    engine.start()
+
+    for _ in range(50):
+        engine.step(0.1)
+
+    assert any(
+        vehicle.position != initial_positions[vehicle.id] for vehicle in engine.vehicles
+    )
+    assert all(engine.road_network.is_drivable(vehicle.position) for vehicle in engine.vehicles)
 
 
 def test_step_endpoint_advances_running_simulation() -> None:

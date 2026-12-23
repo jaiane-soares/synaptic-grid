@@ -7,15 +7,21 @@ class TrafficLight:
         minimum_green: float = 8.0,
         yellow_time: float = 3.0,
         safety_time: float = 2.0,
+        maximum_green: float = 20.0,
     ) -> None:
         self.phase = SignalPhase.NORTH_SOUTH
         self.minimum_green = minimum_green
+        self.maximum_green = maximum_green
         self.yellow_time = yellow_time
         self.safety_time = safety_time
         self.elapsed = 0.0
         self.transition_elapsed = 0.0
         self._desired_phase = SignalPhase.NORTH_SOUTH
         self._transition_state: str | None = None
+
+    @property
+    def transitioning(self) -> bool:
+        return self._transition_state is not None
 
     def request_phase(self, desired_phase: SignalPhase) -> None:
         self._desired_phase = desired_phase
