@@ -48,12 +48,3 @@ export function projectPoint(
       ((x + y - 2 * CITY_BOUNDARY) * ISO_Y - WORLD_CENTER_Y) * scale,
   };
 }
-
-export function projectHeading(heading: number) {
-  const worldX = Math.cos(heading);
-  const worldY = Math.sin(heading);
-  return Math.atan2(
-    (worldX + worldY) * ISO_Y,
-    (worldX - worldY) * ISO_X,
-  );
-}
