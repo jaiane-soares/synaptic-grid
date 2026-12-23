@@ -1,5 +1,6 @@
 from app.simulation.intersection import Intersection
 from app.simulation.models import Direction, SignalPhase
+from app.simulation.road_network import ROAD_HALF_WIDTH, STOP_DISTANCE
 from app.simulation.simulation_engine import SimulationEngine
 
 
@@ -16,16 +17,25 @@ def intersection_inputs(
     waiting = {SignalPhase.NORTH_SOUTH: 0.0, SignalPhase.EAST_WEST: 0.0}
     occupancy = 0
     x, y = intersection.position.x, intersection.position.y
+    approach_distance = STOP_DISTANCE + 20
 
     for vehicle in engine.vehicles:
         dx = vehicle.position.x - x
         dy = vehicle.position.y - y
         direction = vehicle.direction
         approaching = (
-            direction == Direction.NORTH and 0 <= dy <= 30 and abs(dx) <= 24
-            or direction == Direction.SOUTH and -30 <= dy <= 0 and abs(dx) <= 24
-            or direction == Direction.EAST and -30 <= dx <= 0 and abs(dy) <= 24
-            or direction == Direction.WEST and 0 <= dx <= 30 and abs(dy) <= 24
+            direction == Direction.NORTH
+            and 0 <= dy <= approach_distance
+            and abs(dx) <= ROAD_HALF_WIDTH
+            or direction == Direction.SOUTH
+            and -approach_distance <= dy <= 0
+            and abs(dx) <= ROAD_HALF_WIDTH
+            or direction == Direction.EAST
+            and -approach_distance <= dx <= 0
+            and abs(dy) <= ROAD_HALF_WIDTH
+            or direction == Direction.WEST
+            and 0 <= dx <= approach_distance
+            and abs(dy) <= ROAD_HALF_WIDTH
         )
         if approaching:
             queues[direction] += 1
