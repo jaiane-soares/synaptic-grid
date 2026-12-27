@@ -60,3 +60,24 @@ export type TrainingStatus = {
   history: TrainingGeneration[];
   error: string | null;
 };
+
+export type BenchmarkResult = {
+  strategy: "fixed-time" | "rule-based" | "neat";
+  initial_vehicles: number;
+  served_count: number;
+  remaining_vehicles: number;
+  served_percentage: number;
+  total_wait_time: number;
+  average_wait_per_vehicle: number;
+  throughput_per_minute: number;
+  fitness: number;
+  simulation_seconds: number;
+};
+
+export type BenchmarkStatus = {
+  scenario: "light" | "moderate" | "heavy";
+  seed: number;
+  steps: number;
+  step_seconds: number;
+  results: BenchmarkResult[];
+};

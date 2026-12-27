@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CityRenderer } from "./simulation/CityRenderer";
 import type { CameraState } from "./simulation/camera";
-import type { SimulationStatus, TrainingStatus } from "./types/simulation";
+import type {
+  BenchmarkStatus,
+  SimulationStatus,
+  TrainingStatus,
+} from "./types/simulation";
 
 const API_URL = "http://127.0.0.1:8001";
 
@@ -16,6 +20,9 @@ export default function App() {
   const [status, setStatus] = useState<SimulationStatus | null>(null);
   const [training, setTraining] = useState<TrainingStatus | null>(null);
   const [trainingError, setTrainingError] = useState<string | null>(null);
+  const [benchmark, setBenchmark] = useState<BenchmarkStatus | null>(null);
+  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
+  const [benchmarkRunning, setBenchmarkRunning] = useState(false);
   const [generations, setGenerations] = useState(10);
   const [scenario, setScenario] = useState<"light" | "moderate" | "heavy">("moderate");
   const [analytics, setAnalytics] = useState(true);
@@ -169,6 +176,28 @@ export default function App() {
     }
   };
 
+  const runBenchmark = async () => {
+    setBenchmarkError(null);
+    setBenchmarkRunning(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/benchmarks/run?scenario=${scenario}&seed=1`,
+        { method: "POST" },
+      );
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.detail ?? "Nao foi possivel executar o benchmark");
+      }
+      setBenchmark(payload);
+    } catch (error) {
+      setBenchmarkError(
+        error instanceof Error ? error.message : "Falha ao executar o benchmark",
+      );
+    } finally {
+      setBenchmarkRunning(false);
+    }
+  };
+
   return (
     <main className="shell">
       <header>
@@ -310,6 +339,49 @@ export default function App() {
               <p className="training-error" role="alert">
                 {trainingError ?? training?.error}
               </p>
+            )}
+          </section>
+
+          <section className="benchmark-panel">
+            <p className="panel-label">Comparacao de estrategias</p>
+            <button
+              className="benchmark-run"
+              onClick={runBenchmark}
+              disabled={
+                benchmarkRunning ||
+                training?.running === true ||
+                training?.best_fitness == null
+              }
+            >
+              {benchmarkRunning ? "Executando..." : "Executar benchmark"}
+            </button>
+            {training?.best_fitness == null && (
+              <p className="benchmark-hint">Treine uma geracao NEAT antes de comparar.</p>
+            )}
+            {benchmarkError && (
+              <p className="training-error" role="alert">{benchmarkError}</p>
+            )}
+            {benchmark && (
+              <div className="benchmark-results" aria-live="polite">
+                <p className="benchmark-meta">
+                  Trafego {benchmark.scenario} · {benchmark.steps} passos
+                </p>
+                {benchmark.results.map((result) => (
+                  <dl className="benchmark-result" key={result.strategy}>
+                    <dt>{result.strategy}</dt>
+                    <dd>
+                      Atendidos {result.served_count}/{result.initial_vehicles}
+                      {" · "}{result.served_percentage.toFixed(1)}%
+                    </dd>
+                    <dd>
+                      Espera media {result.average_wait_per_vehicle.toFixed(1)} s
+                    </dd>
+                    <dd>
+                      Vazao {result.throughput_per_minute.toFixed(1)} veic/min
+                    </dd>
+                  </dl>
+                ))}
+              </div>
             )}
           </section>
         </aside>

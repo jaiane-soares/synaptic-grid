@@ -54,8 +54,8 @@ pytest -q
 1. Motor de simulacao 3x3 (concluido).
 2. Renderer isometrico em Canvas (concluido).
 3. Integração NEAT-Python (treinamento evolutivo implementado).
-4. Benchmarks fixed-time, rule-based e NEAT.
-5. Persistencia, testes e visualizacao completa.
+4. Benchmarks fixed-time, rule-based e NEAT (implementado).
+5. Persistencia dos resultados e refinamentos finais da visualizacao.
 
 ## Motor de simulacao
 
@@ -125,4 +125,18 @@ O status inclui geração, melhor e médio fitness, espécies, tamanho da popula
 e histórico por geração. Parar o treinamento conclui a geração que já está
 sendo avaliada. O melhor genoma é salvo localmente em
 `backend/data/best_genome.pkl`.
+
+## Benchmark de estratégias
+
+Treine pelo menos uma geração na sessão atual do backend e compare os controladores
+com o mesmo cenário, seed e duração:
+
+```powershell
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/api/benchmarks/run?scenario=moderate&seed=1&steps=1200&dt=0.1"
+```
+
+O benchmark retorna veículos atendidos, veículos restantes, percentual atendido,
+espera total e média por veículo, vazão por minuto e fitness para fixed-time,
+rule-based e NEAT. A interface também permite executar a comparação após o treino.
+O genoma disponível para benchmark é o melhor treinado na sessão atual do backend.
 
