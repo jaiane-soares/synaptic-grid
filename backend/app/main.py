@@ -1,7 +1,10 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.evaluator import create_neat_config
+from app.ai.neat_controller import NeatTrafficController
 from app.ai.training import NeatTrainingService
+from app.benchmarks.service import BenchmarkService
 from app.simulation.models import TrafficScenario
 from app.simulation.simulation_engine import SimulationEngine
 
@@ -17,6 +20,7 @@ app.add_middleware(
 
 simulation = SimulationEngine()
 training = NeatTrainingService()
+benchmarks = BenchmarkService()
 
 
 @app.get("/api/health")
@@ -84,3 +88,22 @@ async def training_stop() -> dict[str, object]:
 @app.get("/api/training/status")
 async def training_status() -> dict[str, object]:
     return training.status()
+
+
+@app.post("/api/benchmarks/run")
+def benchmark_run(
+    scenario: TrafficScenario = TrafficScenario.MODERATE,
+    seed: int = 1,
+    steps: int = Query(default=1200, ge=1, le=5000),
+    dt: float = Query(default=0.1, ge=0.01, le=0.5),
+) -> dict[str, object]:
+    genome = training.best_genome()
+    if genome is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Train a NEAT genome before running the benchmark",
+        )
+
+    config = create_neat_config(str(training.config_path))
+    controller = NeatTrafficController.from_genome(genome, config)
+    return benchmarks.run(scenario, seed, steps, dt, controller)

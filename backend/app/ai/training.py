@@ -2,6 +2,7 @@ import math
 import pickle
 import random
 import threading
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ class NeatTrainingService:
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._state: dict[str, Any] = self._empty_state()
+        self._best_genome: neat.DefaultGenome | None = None
 
     @staticmethod
     def _empty_state() -> dict[str, Any]:
@@ -58,6 +60,7 @@ class NeatTrainingService:
                 raise RuntimeError("NEAT training is already running")
 
             self._stop_event.clear()
+            self._best_genome = None
             self._state = self._empty_state()
             self._state.update(
                 running=True,
@@ -84,6 +87,10 @@ class NeatTrainingService:
     def status(self) -> dict[str, Any]:
         with self._lock:
             return self._snapshot()
+
+    def best_genome(self) -> neat.DefaultGenome | None:
+        with self._lock:
+            return deepcopy(self._best_genome)
 
     def _snapshot(self) -> dict[str, Any]:
         snapshot = self._state.copy()
@@ -193,3 +200,5 @@ class NeatTrainingService:
         with temporary_path.open("wb") as file:
             pickle.dump(genome, file)
         temporary_path.replace(self.best_genome_path)
+        with self._lock:
+            self._best_genome = deepcopy(genome)
