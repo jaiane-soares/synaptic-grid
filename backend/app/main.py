@@ -5,6 +5,8 @@ from app.ai.evaluator import create_neat_config
 from app.ai.neat_controller import NeatTrafficController
 from app.ai.training import NeatTrainingService
 from app.benchmarks.service import BenchmarkService
+from app.experiments.models import ExperimentCreateRequest
+from app.experiments.service import ExperimentStore
 from app.simulation.models import TrafficScenario
 from app.simulation.simulation_engine import SimulationEngine
 
@@ -21,6 +23,7 @@ app.add_middleware(
 simulation = SimulationEngine()
 training = NeatTrainingService()
 benchmarks = BenchmarkService()
+experiments = ExperimentStore()
 
 
 @app.get("/api/health")
@@ -107,3 +110,66 @@ def benchmark_run(
     config = create_neat_config(str(training.config_path))
     controller = NeatTrafficController.from_genome(genome, config)
     return benchmarks.run(scenario, seed, steps, dt, controller)
+
+
+@app.post("/api/experiments", status_code=201)
+def create_experiment(request: ExperimentCreateRequest) -> dict[str, object]:
+    snapshot = training.best_genome_snapshot()
+    if snapshot is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Train a NEAT genome before saving an experiment",
+        )
+
+    genome, training_state = snapshot
+    if training_state["best_fitness"] is None:
+        raise RuntimeError("The trained genome is missing its fitness score")
+
+    config = create_neat_config(str(training.config_path))
+    controller = NeatTrafficController.from_genome(genome, config)
+    benchmark_result = benchmarks.run(
+        scenario=request.scenario,
+        seed=request.seed,
+        steps=request.steps,
+        dt=request.step_seconds,
+        neat_controller=controller,
+    )
+    training_metadata = {
+        "generations": training_state["generation"],
+        "target_generations": training_state["target_generations"],
+        "best_fitness": training_state["best_fitness"],
+        "mean_fitness": training_state["mean_fitness"],
+        "genome_id": training_state["best_genome"],
+        "genome_generation": training_state["best_genome_generation"],
+        "training_scenario": training_state["scenario"],
+        "training_seed": training_state["seed"],
+    }
+    return experiments.save(
+        name=request.name,
+        scenario=request.scenario,
+        seed=request.seed,
+        steps=request.steps,
+        step_seconds=request.step_seconds,
+        training=training_metadata,
+        results=benchmark_result["results"],
+    )
+
+
+@app.get("/api/experiments")
+def list_experiments(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, object]:
+    return {
+        "experiments": experiments.list(limit=limit, offset=offset),
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@app.get("/api/experiments/{experiment_id}")
+def get_experiment(experiment_id: str) -> dict[str, object]:
+    experiment = experiments.get(experiment_id)
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    return experiment
