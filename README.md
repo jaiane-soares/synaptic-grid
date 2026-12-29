@@ -19,9 +19,17 @@ Laboratorio visual de simulacao urbana onde redes neurais evoluem por NEAT para 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+```
+
+Se preferir ativar o ambiente virtual no PowerShell e o Windows bloquear scripts,
+use este comando no mesmo terminal antes da ativação. Ele vale apenas para o
+processo atual:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 . .\.venv\Scripts\Activate.ps1
-pip install -e .
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
 Em outro terminal:
@@ -45,8 +53,7 @@ Para verificar o backend:
 
 ```powershell
 cd backend
-. .\.venv\Scripts\Activate.ps1
-pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 ## Proximas fases
@@ -55,7 +62,7 @@ pytest -q
 2. Renderer isometrico em Canvas (concluido).
 3. Integração NEAT-Python (treinamento evolutivo implementado).
 4. Benchmarks fixed-time, rule-based e NEAT (implementado).
-5. Persistencia dos resultados e refinamentos finais da visualizacao.
+5. Persistencia dos resultados em SQLite (implementada); refinamentos finais da visualizacao.
 
 ## Motor de simulacao
 
@@ -64,9 +71,8 @@ amarelo e tempo de seguranca, veiculos e geracao deterministica de trafego.
 
 ```powershell
 cd backend
-. .\.venv\Scripts\Activate.ps1
-pytest -q
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
 Endpoints principais:
@@ -139,4 +145,20 @@ O benchmark retorna veículos atendidos, veículos restantes, percentual atendid
 espera total e média por veículo, vazão por minuto e fitness para fixed-time,
 rule-based e NEAT. A interface também permite executar a comparação após o treino.
 O genoma disponível para benchmark é o melhor treinado na sessão atual do backend.
+
+## Histórico de experimentos
+
+Depois de treinar uma rede NEAT, informe um nome no painel **Experimentos e
+comparação** e escolha **Executar e salvar**. O servidor executa as três
+estratégias e grava o experimento no SQLite local (`backend/data/experiments.sqlite3`),
+incluindo cenário, seed, duração, métricas do treinamento, ID do genoma e
+resultados medidos. Os experimentos salvos continuam disponíveis após reiniciar
+o backend.
+
+Também é possível consultar o histórico e um registro específico pela API:
+
+```powershell
+Invoke-RestMethod "http://127.0.0.1:8001/api/experiments?limit=20"
+Invoke-RestMethod "http://127.0.0.1:8001/api/experiments/<id>"
+```
 

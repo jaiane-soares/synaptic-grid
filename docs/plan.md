@@ -668,11 +668,11 @@ Critério de conclusão: resultados comparáveis e reproduzíveis.
 
 **FASE 6 — Finalização**
 
-- Implementar histórico de experimentos.
+- [x] Implementar histórico de experimentos.
 - Finalizar visualização da rede neural.
 - Corrigir problemas.
-- Executar testes.
-- Melhorar documentação.
+- [x] Executar testes automatizados.
+- [x] Melhorar documentação.
 - Preparar demonstração final.
 
 Critério de conclusão: aplicação completa, executável e documentada.
@@ -723,9 +723,9 @@ O projeto somente será considerado concluído quando:
 - [ ] Os gráficos apresentarem dados reais.
 - [ ] A topologia da rede neural puder ser visualizada.
 - [ ] Os três controladores puderem ser comparados.
-- [ ] Os experimentos puderem ser armazenados.
-- [ ] Os testes automatizados estiverem passando.
-- [ ] O README explicar a execução e a arquitetura.
+- [x] Os experimentos puderem ser armazenados.
+- [x] Os testes automatizados estiverem passando.
+- [x] O README explicar a execução e a arquitetura.
 - [ ] A aplicação puder ser iniciada seguindo as instruções documentadas.
 
 # 17. RESULTADO ESPERADO
