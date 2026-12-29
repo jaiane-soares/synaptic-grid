@@ -30,6 +30,8 @@ class NeatTrainingService:
         self._thread: threading.Thread | None = None
         self._state: dict[str, Any] = self._empty_state()
         self._best_genome: neat.DefaultGenome | None = None
+        self._best_genome_id: int | None = None
+        self._best_genome_generation: int | None = None
 
     @staticmethod
     def _empty_state() -> dict[str, Any]:
@@ -43,6 +45,7 @@ class NeatTrainingService:
             "species": 0,
             "population_size": 0,
             "best_genome": None,
+            "best_genome_generation": None,
             "scenario": None,
             "seed": None,
             "history": [],
@@ -61,6 +64,8 @@ class NeatTrainingService:
 
             self._stop_event.clear()
             self._best_genome = None
+            self._best_genome_id = None
+            self._best_genome_generation = None
             self._state = self._empty_state()
             self._state.update(
                 running=True,
@@ -91,6 +96,13 @@ class NeatTrainingService:
     def best_genome(self) -> neat.DefaultGenome | None:
         with self._lock:
             return deepcopy(self._best_genome)
+
+    def best_genome_snapshot(self) -> tuple[neat.DefaultGenome, dict[str, Any]] | None:
+        with self._lock:
+            if self._best_genome is None:
+                return None
+            training = self._snapshot()
+            return deepcopy(self._best_genome), training
 
     def _snapshot(self) -> dict[str, Any]:
         snapshot = self._state.copy()
@@ -134,23 +146,27 @@ class NeatTrainingService:
                             best_fitness = genome.fitness
                             generation_best = (genome_id, genome)
 
-                    best_id, _ = max(
+                    generation_best_id, _ = max(
                         genomes,
                         key=lambda item: item[1].fitness
                         if item[1].fitness is not None
                         else -math.inf,
                     )
+                    if generation_best is not None:
+                        self._save_best_genome(
+                            generation_best[1],
+                            generation_best[0],
+                            generation,
+                        )
+
                     self._record_generation(
                         generation=generation,
                         scores=scores,
                         species=len(population.species.species),
                         population_size=len(genomes),
-                        best_id=best_id,
+                        best_id=generation_best_id,
                         best_fitness=max(scores),
                     )
-
-                    if generation_best is not None:
-                        self._save_best_genome(generation_best[1])
 
                 population.run(evaluate_population, n=1)
 
@@ -189,10 +205,15 @@ class NeatTrainingService:
             self._state["mean_fitness"] = record["mean_fitness"]
             self._state["species"] = species
             self._state["population_size"] = population_size
-            self._state["best_genome"] = best_id
+            self._state["best_genome"] = self._best_genome_id
             self._state["history"].append(record)
 
-    def _save_best_genome(self, genome: neat.DefaultGenome) -> None:
+    def _save_best_genome(
+        self,
+        genome: neat.DefaultGenome,
+        genome_id: int,
+        generation: int,
+    ) -> None:
         self.best_genome_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = self.best_genome_path.with_suffix(
             self.best_genome_path.suffix + ".tmp"
@@ -202,3 +223,15 @@ class NeatTrainingService:
         temporary_path.replace(self.best_genome_path)
         with self._lock:
             self._best_genome = deepcopy(genome)
+            self._best_genome_id = genome_id
+            self._best_genome_generation = generation
+            self._state["best_genome"] = genome_id
+            self._state["best_genome_generation"] = generation
+            self._state["generation"] = max(self._state["generation"], generation)
+            if genome.fitness is not None:
+                self._state["best_fitness"] = max(
+                    self._state["best_fitness"]
+                    if self._state["best_fitness"] is not None
+                    else -math.inf,
+                    genome.fitness,
+                )

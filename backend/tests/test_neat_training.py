@@ -36,8 +36,13 @@ def test_training_runs_a_generation_and_saves_best_genome(tmp_path: Path) -> Non
     assert result["error"] is None
     assert result["generation"] == 1
     assert result["population_size"] == 4
+    assert result["best_genome"] is not None
+    assert result["best_genome_generation"] == 1
     assert len(result["history"]) == 1
     assert best_genome_path.is_file()
+    snapshot = service.best_genome_snapshot()
+    assert snapshot is not None
+    assert snapshot[1]["best_genome"] == result["best_genome"]
 
 
 def test_training_api_starts_and_reports_a_real_generation(
