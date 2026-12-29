@@ -3,6 +3,7 @@ import { CityRenderer } from "./simulation/CityRenderer";
 import type { CameraState } from "./simulation/camera";
 import type {
   BenchmarkStatus,
+  ExperimentRecord,
   SimulationStatus,
   TrainingStatus,
 } from "./types/simulation";
@@ -23,6 +24,10 @@ export default function App() {
   const [benchmark, setBenchmark] = useState<BenchmarkStatus | null>(null);
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
   const [benchmarkRunning, setBenchmarkRunning] = useState(false);
+  const [experimentName, setExperimentName] = useState("");
+  const [experiments, setExperiments] = useState<ExperimentRecord[]>([]);
+  const [experimentsError, setExperimentsError] = useState<string | null>(null);
+  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
   const [generations, setGenerations] = useState(10);
   const [scenario, setScenario] = useState<"light" | "moderate" | "heavy">("moderate");
   const [analytics, setAnalytics] = useState(true);
@@ -63,6 +68,28 @@ export default function App() {
     return () => {
       active = false;
       window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_URL}/api/experiments?limit=20`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Nao foi possivel carregar os experimentos");
+        return response.json();
+      })
+      .then((payload: { experiments: ExperimentRecord[] }) => {
+        if (active) setExperiments(payload.experiments);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setExperimentsError(
+            error instanceof Error ? error.message : "Falha ao carregar experimentos",
+          );
+        }
+      });
+    return () => {
+      active = false;
     };
   }, []);
 
@@ -176,26 +203,52 @@ export default function App() {
     }
   };
 
-  const runBenchmark = async () => {
+  const saveExperiment = async () => {
     setBenchmarkError(null);
+    setExperimentsError(null);
     setBenchmarkRunning(true);
     try {
       const response = await fetch(
-        `${API_URL}/api/benchmarks/run?scenario=${scenario}&seed=1`,
-        { method: "POST" },
+        `${API_URL}/api/experiments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: experimentName,
+            scenario,
+            seed: 1,
+            steps: 1200,
+            step_seconds: 0.1,
+          }),
+        },
       );
       const payload = await response.json();
       if (!response.ok) {
-        throw new Error(payload.detail ?? "Nao foi possivel executar o benchmark");
+        throw new Error(payload.detail ?? "Nao foi possivel salvar o experimento");
       }
-      setBenchmark(payload);
+      const saved = payload as ExperimentRecord;
+      setExperiments((current) => [
+        saved,
+        ...current.filter((item) => item.id !== saved.id),
+      ]);
+      setSelectedExperimentId(saved.id);
+      setBenchmark({
+        ...saved.configuration,
+        results: saved.results,
+      });
     } catch (error) {
       setBenchmarkError(
-        error instanceof Error ? error.message : "Falha ao executar o benchmark",
+        error instanceof Error ? error.message : "Falha ao salvar o experimento",
       );
     } finally {
       setBenchmarkRunning(false);
     }
+  };
+
+  const selectExperiment = (experiment: ExperimentRecord) => {
+    setSelectedExperimentId(experiment.id);
+    setBenchmark({ ...experiment.configuration, results: experiment.results });
+    setBenchmarkError(null);
   };
 
   return (
@@ -343,29 +396,78 @@ export default function App() {
           </section>
 
           <section className="benchmark-panel">
-            <p className="panel-label">Comparacao de estrategias</p>
+            <p className="panel-label">Experimentos e comparacao</p>
+            <label className="experiment-name">
+              Nome do experimento
+              <input
+                type="text"
+                maxLength={100}
+                value={experimentName}
+                onChange={(event) => setExperimentName(event.target.value)}
+                placeholder="Ex.: Trafego moderado - seed 1"
+              />
+            </label>
             <button
               className="benchmark-run"
-              onClick={runBenchmark}
+              onClick={saveExperiment}
               disabled={
                 benchmarkRunning ||
                 training?.running === true ||
-                training?.best_fitness == null
+                training?.best_fitness == null ||
+                experimentName.trim().length === 0
               }
             >
-              {benchmarkRunning ? "Executando..." : "Executar benchmark"}
+              {benchmarkRunning ? "Executando e salvando..." : "Executar e salvar"}
             </button>
             {training?.best_fitness == null && (
               <p className="benchmark-hint">Treine uma geracao NEAT antes de comparar.</p>
             )}
-            {benchmarkError && (
-              <p className="training-error" role="alert">{benchmarkError}</p>
+            {(benchmarkError || experimentsError) && (
+              <p className="training-error" role="alert">
+                {benchmarkError ?? experimentsError}
+              </p>
             )}
+            <p className="panel-label experiment-history-label">Historico salvo</p>
+            {experiments.length === 0 && !experimentsError && (
+              <p className="benchmark-hint">Nenhum experimento salvo.</p>
+            )}
+            <div className="experiment-history">
+              {experiments.map((experiment) => (
+                <button
+                  className={
+                    selectedExperimentId === experiment.id
+                      ? "experiment-history-item selected"
+                      : "experiment-history-item"
+                  }
+                  key={experiment.id}
+                  onClick={() => selectExperiment(experiment)}
+                  aria-pressed={selectedExperimentId === experiment.id}
+                >
+                  <strong>{experiment.name}</strong>
+                  <span>
+                    {experiment.configuration.scenario} · seed{" "}
+                    {experiment.configuration.seed} ·{" "}
+                    {new Date(experiment.created_at).toLocaleString()}
+                  </span>
+                </button>
+              ))}
+            </div>
             {benchmark && (
               <div className="benchmark-results" aria-live="polite">
                 <p className="benchmark-meta">
-                  Trafego {benchmark.scenario} · {benchmark.steps} passos
+                  Trafego {benchmark.scenario} · seed {benchmark.seed} ·{" "}
+                  {benchmark.steps} passos
                 </p>
+                {experiments
+                  .filter((experiment) => experiment.id === selectedExperimentId)
+                  .map((experiment) => (
+                    <p className="benchmark-meta" key={experiment.id}>
+                      Treino NEAT: {experiment.training.generations}/
+                      {experiment.training.target_generations} geracoes · fitness{" "}
+                      {experiment.training.best_fitness.toFixed(2)} · genoma #
+                      {experiment.training.genome_id}
+                    </p>
+                  ))}
                 {benchmark.results.map((result) => (
                   <dl className="benchmark-result" key={result.strategy}>
                     <dt>{result.strategy}</dt>

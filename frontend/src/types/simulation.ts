@@ -55,6 +55,7 @@ export type TrainingStatus = {
   species: number;
   population_size: number;
   best_genome: number | null;
+  best_genome_generation: number | null;
   scenario: string | null;
   seed: number | null;
   history: TrainingGeneration[];
@@ -79,5 +80,28 @@ export type BenchmarkStatus = {
   seed: number;
   steps: number;
   step_seconds: number;
+  results: BenchmarkResult[];
+};
+
+export type ExperimentRecord = {
+  id: string;
+  name: string;
+  created_at: string;
+  configuration: {
+    scenario: "light" | "moderate" | "heavy";
+    seed: number;
+    steps: number;
+    step_seconds: number;
+  };
+  training: {
+    generations: number;
+    target_generations: number;
+    best_fitness: number;
+    mean_fitness: number | null;
+    genome_id: number;
+    genome_generation: number;
+    training_scenario: string;
+    training_seed: number;
+  };
   results: BenchmarkResult[];
 };

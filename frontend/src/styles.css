@@ -288,6 +288,25 @@ h1 {
   cursor: pointer;
 }
 
+.experiment-name {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: #82969c;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.experiment-name input {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #405157;
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #dce8ee;
+  background: #101c20;
+}
+
 .benchmark-run:disabled {
   cursor: not-allowed;
   opacity: 0.48;
@@ -302,6 +321,43 @@ h1 {
 
 .benchmark-results {
   margin-top: 12px;
+}
+
+.experiment-history-label {
+  margin-top: 16px;
+}
+
+.experiment-history {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.experiment-history-item {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #26353b;
+  border-radius: 8px;
+  padding: 8px;
+  color: #9aabb1;
+  text-align: left;
+  background: rgba(16, 28, 32, 0.82);
+  cursor: pointer;
+}
+
+.experiment-history-item.selected {
+  border-color: #70aeb3;
+  background: #17343a;
+}
+
+.experiment-history-item strong {
+  color: #dce8ee;
+  font-size: 11px;
+}
+
+.experiment-history-item span {
+  font-size: 10px;
 }
 
 .benchmark-meta {
